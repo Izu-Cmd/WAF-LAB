@@ -1,0 +1,52 @@
+services:
+  dvwa-db:
+    image: mariadb:10.11
+    container_name: waf-dvwa-db
+    environment:
+      MYSQL_ROOT_PASSWORD: lab-root-password
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: lab-dvwa-password
+    volumes:
+      - dvwa-db:/var/lib/mysql
+    networks:
+      - labnet
+    restart: unless-stopped
+
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: waf-dvwa
+    environment:
+      DB_SERVER: dvwa-db
+      DB_USER: dvwa
+      DB_PASSWORD: lab-dvwa-password
+    depends_on:
+      - dvwa-db
+    networks:
+      - labnet
+    restart: unless-stopped
+
+  waf:
+    image: owasp/modsecurity-crs:nginx
+    container_name: waf-proxy
+    environment:
+      BACKEND: http://dvwa:80
+      PORT: "8080"
+      MODSECURITY: "on"
+      PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - dvwa
+    networks:
+      - labnet
+    restart: unless-stopped
+
+networks:
+  labnet:
+    driver: bridge
+
+volumes:
+  dvwa-db:
